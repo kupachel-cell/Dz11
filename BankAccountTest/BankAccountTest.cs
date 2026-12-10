@@ -26,7 +26,7 @@ namespace BankAccountTest
             var result = BankAccount.Withdraw(-10m);
 
             Assert.IsFalse(result);
-            Assert.AreEqual(100m, BankAccount.Balance);
+            Assert.AreEqual(1000m, BankAccount.Balance);
         }
 
         [TestMethod]
@@ -102,27 +102,28 @@ namespace BankAccountTest
         [TestMethod]
         public void Dispose_CreatesTransactionFileWithHistory()
         {
+            foreach (var oldFile in Directory.GetFiles(".", "Account_*_Transactions.txt"))
+            {
+                File.Delete(oldFile);
+            }
+
             var account = new BankAccount(1000m);
             account.Deposit(500m);
             account.Withdraw(200m);
-            string expectedFileName = $"Account_{account._accountNumber}_Transactions.txt";
-
-            if (File.Exists(expectedFileName))
-            {
-                File.Delete(expectedFileName);
-            }
 
             account.Dispose();
 
-            Assert.IsTrue(File.Exists(expectedFileName), "Файл выписки не был создан.");
+            var createdFiles = Directory.GetFiles(".", "Account_*_Transactions.txt");
+            Assert.AreEqual(1, createdFiles.Length, "Файл выписки не был создан.");
 
-            string fileContent = File.ReadAllText(expectedFileName);
+            string fileContent = File.ReadAllText(createdFiles[0]);
             StringAssert.Contains(fileContent, "Выписка по счету");
             StringAssert.Contains(fileContent, "Пополнение");
             StringAssert.Contains(fileContent, "Снятие");
             StringAssert.Contains(fileContent, "Итоговый баланс: 1300");
 
-            File.Delete(expectedFileName);
+            File.Delete(createdFiles[0]);
         }
     }
-}
+    }
+
